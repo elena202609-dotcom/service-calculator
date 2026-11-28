@@ -443,7 +443,12 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
       <div id="comparisonDetails" class="hidden">
         <p class="price-difference"><span>Отклонение от расчётной цены</span><strong id="rGap">—</strong></p>
         <p class="hint" id="gapBasis">Процент считается от цены по расчёту.</p>
-        <div class="break-row"><span>Прибыль или убыток при текущей цене</span><strong id="rActualResult">—</strong></div>
+        <h3 style="margin-top:20px">Из чего складывается прибыль при вашей цене</h3>
+        <div class="breakdown" style="background:white">
+          <div id="actualProfitBreakdown"></div>
+          <div class="break-row total"><span>Прибыль или убыток с одной услуги</span><strong id="rActualResult">—</strong></div>
+        </div>
+        <p class="hint" id="actualProfitFormula"></p>
       </div>
       <p id="actualStatus" class="status" aria-live="polite"></p>
     </div>
@@ -614,6 +619,35 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
     setText('comparisonTarget',validTarget?preciseMoney(d.targetPrice):'—');
     $('#comparisonDetails').classList.toggle('hidden',!hasActual);
     setText('rActualResult',hasActual?preciseMoney(d.actualResult):'—');
+    const profitRows=$('#actualProfitBreakdown');
+    profitRows.replaceChildren();
+    if(hasActual){
+      const lines=[
+        ['Ваша текущая цена',preciseMoney(d.actual)],
+        ...d.variableItems.filter(item=>item.rate>0).map(item=>[
+          'Минус '+(item.name||'Отчисление без названия')+' · '+priceNumber.format(item.rate)+'%',
+          '−'+preciseMoney(d.actual*item.rate/100)
+        ]),
+        ['Минус себестоимость услуги','−'+preciseMoney(d.cost)]
+      ];
+      lines.forEach(([label,amount])=>{
+        const row=document.createElement('div');
+        row.className='break-row';
+        const caption=document.createElement('span');
+        caption.textContent=label;
+        const value=document.createElement('strong');
+        value.textContent=amount;
+        row.append(caption,value);
+        profitRows.append(row);
+      });
+      setText('actualProfitFormula',
+        'Прибыль = ваша цена − отчисления от вашей цены − себестоимость. '+
+        'Всего отчислений от '+preciseMoney(d.actual)+': '+preciseMoney(d.actual*d.variableRate)+
+        (d.actual>0?'. Результат составляет '+priceNumber.format(d.actualResult/d.actual*100)+'% от вашей цены.':'.')+
+        ' Суммы округлены до копеек, итог рассчитан без промежуточного округления.');
+    } else {
+      setText('actualProfitFormula','');
+    }
 
     const status=$('#actualStatus');
     status.className='status';
