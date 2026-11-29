@@ -359,8 +359,8 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
   </section>
 
   <section class="panel" data-step="3">
-    <h2>Какие отчисления и прибыль учесть?</h2>
-    <p class="lead">Укажите переменные расходы, которые возникают в зависимости от суммы полученной оплаты, а затем задайте желаемую прибыль.</p>
+    <h2>Какие налоги и комиссии учесть?</h2>
+    <p class="lead">Укажите налоги и комиссии в процентах от оплаты клиента. Желаемую прибыль вы зададите на следующем шаге.</p>
     <div class="section-title">Переменные расходы от выручки</div>
     <div class="row-heading"><span>Вид отчисления</span><span>Ставка, %</span><span></span></div>
     <div class="rows" id="variableRows">
@@ -373,11 +373,6 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
     <div class="info"><strong>Налоговая ставка по умолчанию — 0%. В загруженном примере 6% используется как условная ставка для демонстрации.</strong> Укажите ставку, применимую именно к вашей деятельности и налоговому режиму. Если налог не рассчитывается как процент от выручки, не включайте его сюда автоматически: проверьте, как корректно учесть его в вашей финансовой модели.</div>
 
     <div class="form-grid" style="margin-top:20px">
-      <div class="field">
-        <label for="profitRate">Какой процент от цены услуги вы хотите получать в виде прибыли?</label>
-        <div class="percent-input"><input id="profitRate" type="number" min="0" max="99.99" step="0.1" value="0" placeholder="Введите процент"></div>
-        <span class="hint">Например, 20% означает 200 ₽ прибыли с каждых 1 000 ₽ оплаты после покрытия учтённых расходов. Вознаграждение за ваш труд на первом шаге уже входит в расходы. Эта прибыль — сверх него.</span>
-      </div>
       <div class="field">
         <label for="actualPrice">За сколько вы сейчас продаёте услугу, ₽ <span class="hint">(необязательно)</span></label>
         <input id="actualPrice" type="number" min="0" step="0.01" placeholder="Введите фактическую цену">
@@ -395,15 +390,29 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
       <div class="metric"><div class="kicker">Себестоимость часа</div><div class="value" id="rHour">—</div><div class="desc">С учётом месячной нагрузки</div></div>
       <div class="metric"><div class="kicker">Себестоимость услуги</div><div class="value" id="rCost">—</div><div class="desc">Время + прямые расходы</div></div>
       <div class="metric"><div class="kicker">Минимальная цена</div><div class="value" id="rMin">—</div><div class="desc">Покрывает себестоимость и переменные расходы, без дополнительной прибыли</div></div>
-      <div class="metric primary"><div class="kicker">Целевая цена</div><div class="value" id="rTarget">—</div><div class="desc">С учётом выбранной доли прибыли</div></div>
+
     </div>
 
     <div class="result-section">
-      <h3>Из чего складывается целевая цена</h3>
+      <div class="field">
+        <label for="profitRate">Сколько из оплаты клиента вы хотите оставлять после расходов?</label>
+        <div class="percent-input"><input id="profitRate" type="number" min="0" max="99.99" step="0.1" value="0" placeholder="Введите процент" aria-describedby="profitHelp"></div>
+        <span class="hint" id="profitHelp">Например, 50% — половина оплаты останется прибылью после всех расходов, которые вы указали.</span>
+      </div>
+      <div class="result-grid" aria-live="polite">
+        <div class="metric primary"><div class="kicker">Цена для клиента</div><div class="value" id="rTarget">—</div></div>
+        <div class="metric"><div class="kicker">Учтённые расходы и налоги</div><div class="value" id="rTotalExpenses">—</div></div>
+        <div class="metric primary"><div class="kicker">Ваша прибыль с услуги</div><div class="value" id="rProfitSummary">—</div></div>
+      </div>
+      <p class="hint">Если какие-то расходы не указаны, фактическая прибыль будет меньше.</p>
+    </div>
+
+    <div class="result-section">
+      <h3>Из чего складывается цена для клиента</h3>
       <div class="breakdown">
         <div class="break-row"><span>Себестоимость услуги</span><strong id="rCostBreak">—</strong></div>
         <div class="break-row"><span>Переменные расходы от выручки</span><strong id="rVariableMoney">—</strong></div>
-        <div class="break-row"><span>Плановая прибыль</span><strong id="rProfitMoney">—</strong></div>
+        <div class="break-row"><span>Ваша прибыль с услуги</span><strong id="rProfitMoney">—</strong></div>
         <div class="break-row total"><span>Целевая цена</span><strong id="rTargetBreak">—</strong></div>
       </div>
     </div>
@@ -559,9 +568,11 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
     setText('rCost',money(d.cost));
     setText('rMin',d.minPrice===null?'Проверьте ставки':money(d.minPrice));
     setText('rTarget',d.targetPrice===null?'Проверьте ставки':preciseMoney(d.targetPrice));
-    setText('rCostBreak',money(d.cost));
-    setText('rVariableMoney',d.targetVariable===null?'—':money(d.targetVariable));
-    setText('rProfitMoney',d.targetProfit===null?'—':money(d.targetProfit));
+    setText('rTotalExpenses',d.targetVariable===null?'—':preciseMoney(d.cost+d.targetVariable));
+    setText('rProfitSummary',d.targetProfit===null?'—':preciseMoney(d.targetProfit));
+    setText('rCostBreak',preciseMoney(d.cost));
+    setText('rVariableMoney',d.targetVariable===null?'—':preciseMoney(d.targetVariable));
+    setText('rProfitMoney',d.targetProfit===null?'—':preciseMoney(d.targetProfit));
     setText('rTargetBreak',d.targetPrice===null?'—':preciseMoney(d.targetPrice));
     setText('rFixed',money(d.fixed));
     setText('rOwner',money(d.owner));
@@ -773,7 +784,7 @@ footer{text-align:left;border-top:1px solid var(--warm-gray);padding-top:20px;ma
     if(step===2 && collect().minutes<=0){alert('Укажите время на услугу в часах.');return;}
     if(step===3){
       const d=collect();
-      if(d.variableRate>=1 || d.variableRate+d.profitRate>=1){alert('Сумма переменных отчислений и целевой прибыли должна быть меньше 100%.');return;}
+      if(d.variableRate>=1){alert('Сумма налогов и комиссий должна быть меньше 100%.');return;}
     }
     goto(step+1);
   }));
